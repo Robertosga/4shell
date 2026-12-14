@@ -484,4 +484,91 @@ if(naPagina){$('#bDlT').textContent='Baixar DST (ZIP)';(async()=>{try{dl=window.
 let ini=false;window.abrirBordado=async()=>{if(ini){enquadrar();return}ini=true;const S='<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="700" viewBox="0 0 900 420"><circle cx="190" cy="210" r="160" fill="#e4572e"/><path d="M110 260 L190 110 L270 260 Z" fill="#fff"/><circle cx="190" cy="250" r="34" fill="#17324d"/><text x="390" y="200" font-family="Arial Black,Arial" font-weight="900" font-size="104" fill="#17324d">SUA</text><text x="390" y="310" font-family="Arial Black,Arial" font-weight="900" font-size="104" fill="#e4572e">MARCA</text></svg>';const i=await carregar('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(S));if(exemplo){vetor=true;usar(i)}};
 }
 
+const lerArte=ler,gerarArte=gerar,alertasArte=alertas,seqArte=seq;
+let dstOriginal=null,isDst=false;
+const coresDst=['#172554','#dc2626','#16a34a','#f59e0b','#7c3aed','#0891b2','#db2777','#65a30d','#ea580c','#475569'];
+$('#bFile').accept+=',.dst';
+$('#bDrop .m').textContent='DST · PDF · CDR · AI · SVG · PNG · JPG · JPEG · WEBP · BMP · GIF · TIFF — até 50 MB';
+const medidaInfo=document.createElement('p');medidaInfo.className='b-msg';medidaInfo.textContent='A medida escolhida é aplicada ao bordado e ao arquivo DST baixado.';$('#bLarg').closest('.b-2').after(medidaInfo);
+function decodificarDST(buffer){
+  const b=new Uint8Array(buffer);
+  if(b.length<515||String.fromCharCode(...b.subarray(0,3))!=='LA:')throw Error('Arquivo DST inválido ou incompleto.');
+  const total=Math.floor((b.length-512)/3);
+  if(total>1000000)throw Error('DST acima do limite de 1 milhão de pontos para prévia.');
+  const xx=new Int32Array(total),yy=new Int32Array(total),kk=new Uint8Array(total);
+  const X=[[81,2,2,3],[27,1,2,3],[9,0,2,3],[3,1,0,1],[1,0,0,1]];
+  const Y=[[81,2,5,4],[27,1,5,4],[9,0,5,4],[3,1,7,6],[1,0,7,6]];
+  let x=0,y=0,n=0,stops=0,ended=false,x0=0,x1=0,y0=0,y1=0;
+  for(let p=512;p+2<b.length;p+=3){
+    const d=b[p+2];
+    if(d===0xf3){ended=true;break}
+    if(d===0xc3){kk[n]=2;xx[n]=x;yy[n]=y;n++;stops++;continue}
+    for(const [w,i,pos,neg] of X){if(b[p+i]&(1<<pos))x+=w;else if(b[p+i]&(1<<neg))x-=w}
+    for(const [w,i,pos,neg] of Y){if(b[p+i]&(1<<pos))y+=w;else if(b[p+i]&(1<<neg))y-=w}
+    kk[n]=(d&0x83)===0x83?1:0;xx[n]=x;yy[n]=y;n++;
+    x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);
+  }
+  if(!ended||!n)throw Error('DST sem pontos válidos ou sem marcador de fim.');
+  if(x1===x0||y1===y0)throw Error('O DST não possui dimensões válidas para redimensionar.');
+  return {x:xx.slice(0,n),y:yy.slice(0,n),k:kk.slice(0,n),x0,x1,y0,y1,larg:(x1-x0)/10,alt:(y1-y0)/10,stops};
+}
+function setModoDst(on){
+  isDst=on;
+  for(const s of ['#bBorda','#bCores','#bInt','#bMant','#bDens','#bComp','#bPonto','#bAng','#bSat','#bCorte','#bSal','#bBase'])$(s).disabled=on;
+}
+function prepararDST(f,src){
+  dstOriginal=src;sep=null;img=null;nome=f.name;ext='dst';aviso='';vetor=false;exemplo=false;
+  $('#bEx').hidden=true;$('#bPagL').hidden=true;$('#bNome').textContent=f.name;$('#bMsg').textContent='';
+  setModoDst(true);razao=src.alt/src.larg;
+  let larg=Math.min(360,Math.max(10,src.larg));
+  if(larg*razao>360)larg=360/razao;
+  if(larg*razao<3)larg=3/razao;
+  $('#bLarg').value=Math.round(larg*10)/10;$('#bAlt').value=Math.round(larg*razao*10)/10;
+  const count=src.stops+1;
+  ordem=Array.from({length:count},(_,i)=>i);off=[];linhas=ordem.map(()=> '');hexs=ordem.map((_,i)=>coresDst[i%coresDst.length]);seq();
+  gerar();
+}
+ler=async function(f){
+  if((f.name.split('.').pop()||'').toLowerCase()==='dst'){
+    const m=$('#bMsg');m.className='b-msg';m.textContent='Abrindo '+f.name;
+    try{if(f.size>50*1048576)throw Error('Arquivo acima de 50 MB.');prepararDST(f,decodificarDST(await f.arrayBuffer()))}
+    catch(x){m.className='b-msg incompativel';m.textContent=x.message||'Não foi possível abrir o DST.'}
+    return;
+  }
+  dstOriginal=null;setModoDst(false);await lerArte(f);
+};
+gerar=function(){
+  if(!dstOriginal)return gerarArte();
+  const src=dstOriginal,l=val('#bLarg'),h=val('#bAlt'),sx=l*10/(src.x1-src.x0),sy=h*10/(src.y1-src.y0),mx=(src.x0+src.x1)/2,my=(src.y0+src.y1)/2;
+  const x=new Int16Array(src.x.length+1),y=new Int16Array(src.y.length+1),k=new Uint8Array(src.k.length+1);
+  x[0]=Math.round(-mx*sx);y[0]=Math.round(my*sy);k[0]=1;
+  for(let i=0;i<src.x.length;i++){x[i+1]=Math.round((src.x[i]-mx)*sx);y[i+1]=-Math.round((src.y[i]-my)*sy);k[i+1]=src.k[i]}
+  let xmin=0,xmax=0,ymin=0,ymax=0;
+  for(let i=0;i<x.length;i++){xmin=Math.min(xmin,x[i]);xmax=Math.max(xmax,x[i]);ymin=Math.min(ymin,y[i]);ymax=Math.max(ymax,y[i])}
+  const count=src.stops+1,resumo=Array.from({length:count},(_,cor)=>({cor,pontos:0,metros:0}));
+  let cor=0,cortes=0,pontos=0,px=0,py=0;
+  for(let i=0;i<x.length;i++){
+    if(k[i]===2){cor=Math.min(cor+1,count-1);continue}
+    if(k[i]===1){cortes++;px=x[i];py=y[i];continue}
+    const dx=x[i]-px,dy=y[i]-py,d=Math.hypot(dx,dy)/10;
+    resumo[cor].pontos++;resumo[cor].metros+=d/1000*1.25;pontos++;px=x[i];py=y[i];
+  }
+  D={x,y,k,larg:(xmax-xmin)/10,alt:(ymax-ymin)/10,pontos,cortes,resumo,cores:resumo.map(r=>r.cor),nS:0,nT:0,fininhos:0,perdidos:0,o:{larg:l,dens:val('#bDens'),comp:val('#bComp'),borda:'original',base:false,saltos:3}};
+  $('#bDl').disabled=$('#bZip').disabled=true;$('#bWait').hidden=false;$('#bWait').textContent='Preparando DST redimensionado';pintar();
+  if(wk)wk.terminate();const id=++jobs;
+  wk=new Worker(URL.createObjectURL(new Blob([`const E=(${sqzBordado})(()=>{});onmessage=e=>{try{postMessage({f:E.dst(e.data.d,e.data.n)})}catch(x){postMessage({x:x.message})}}`],{type:'text/javascript'})));
+  wk.onmessage=e=>{if(id!==jobs)return;$('#bWait').hidden=true;if(e.data.x){falha(e.data.x);return}D.f=e.data.f;$('#bT').value=1000;enquadrar();ficha();$('#bDl').disabled=$('#bZip').disabled=naPagina&&!dl;$('#bDm').textContent='DST redimensionado; conferir a prévia antes de produzir.'};
+  wk.onerror=()=>{if(id===jobs){$('#bWait').hidden=true;falha('Não foi possível preparar o DST redimensionado.')}};
+  wk.postMessage({d:{x,y,k,saltos:3},n:nome.replace(/\.[^.]+$/,'')});
+};
+alertas=function(){
+  if(!dstOriginal)return alertasArte();
+  const A=[],p=peca();
+  if(D.larg>p[5]+1||D.alt>p[6]+1)A.push(['alerta',`Bordado de ${num(D.larg,1)} x ${num(D.alt,1)} mm passa da área de referência da peça (${p[5]} x ${p[6]} mm). Reduzir ou conferir o bastidor.`]);
+  A.push(['alerta','As cores são indicativas: o formato DST não armazena cores ou códigos de linha.']);
+  A.push(['ok','Pontos e sequência do arquivo original preservados; escala aplicada ao novo DST.']);
+  return A;
+};
+seq=function(){if(!dstOriginal)return seqArte();$('#bSeq').innerHTML='<p class="b-msg">Sequência importada do arquivo. O DST não contém os nomes reais das linhas.</p>'};
+$('#bPeca').onchange=()=>{padrao();if(dstOriginal)gerar();else if(sep){caber();gerar()}};
 abrirBordado();</script></body></html>
