@@ -351,11 +351,11 @@ document.head.insertAdjacentHTML('beforeend',`<link rel="stylesheet" href="https
 @media(max-width:940px){.b-g{grid-template-columns:minmax(0,1fr)}#bordado{padding:16px}.b-bed{height:340px}}
 @media(prefers-reduced-motion:reduce){#bordado *{transition:none!important}}
 </style>`);
-raiz.innerHTML=`<div class="b-top"><h2>Bordado DST</h2><span class="m">Tajima .dst · 1 arte por vez · processado neste computador</span></div>
+raiz.innerHTML=`<div class="b-top"><h2>Bordado DST</h2><span class="m">Tajima .dst · 1 arte por vez · processado neste computador</span><button class="b-btn" id="bTheme" type="button" aria-pressed="false">Tema escuro</button></div>
 <div class="b-g"><div class="b-col">
 <section class="b-card"><div class="b-h">1 · Arquivo</div><div class="b-b"><button class="b-drop" id="bDrop">${ic('upload',26)}<span><b id="bNome">Arraste a arte do cliente ou clique para escolher</b><span class="m">PDF · CDR · AI · SVG · PNG · JPG · JPEG · WEBP · BMP · GIF · TIFF — até 50 MB</span></span></button><input type="file" id="bFile" hidden accept=".pdf,.ai,.cdr,.svg,.png,.jpg,.jpeg,.jfif,.webp,.bmp,.gif,.avif,.tif,.tiff,.eps,.psd,image/*"><label class="b-f" id="bPagL" hidden style="margin:12px 0 0"><span>Página do PDF</span><select id="bPag"></select></label><p class="b-msg" id="bMsg" role="status"></p></div></section>
 <section class="b-card"><div class="b-h"><span>Prévia do bordado</span><label style="display:flex;gap:8px;align-items:center;font-weight:500;letter-spacing:0;text-transform:none">Tecido <input type="color" id="bPano" value="#e9e6df" style="width:44px;height:30px;padding:2px;border:1px solid var(--line);background:none"></label></div>
-<div class="b-bed" id="bBed"><canvas id="bCv" role="img" aria-label="Prévia dos pontos do bordado"></canvas><div class="b-ex m" id="bEx">arte de exemplo</div><div class="b-wait m" id="bWait" role="status" hidden></div></div>
+<div class="b-bed" id="bBed"><canvas id="bCv" role="img" aria-label="Prévia dos pontos do bordado"></canvas><div id="bExampleArt" aria-hidden="true" style="position:absolute;inset:0;display:grid;place-items:center;pointer-events:none"><svg xmlns="http://www.w3.org/2000/svg" width="1500" height="700" viewBox="0 0 900 420" style="width:min(72%,600px);height:auto;max-height:82%"><circle cx="190" cy="210" r="160" fill="#e4572e"/><path d="M110 260 L190 110 L270 260 Z" fill="#fff"/><circle cx="190" cy="250" r="34" fill="#17324d"/><text x="390" y="200" font-family="Arial Black,Arial" font-weight="900" font-size="104" fill="#17324d">SUA</text><text x="390" y="310" font-family="Arial Black,Arial" font-weight="900" font-size="104" fill="#e4572e">MARCA</text></svg></div><div class="b-ex m" id="bEx">arte de exemplo</div><div class="b-wait m" id="bWait" role="status" hidden></div></div>
 <div class="b-tools"><button class="b-btn" id="bPlay">${ic('play')}<span>Simular costura</span></button><input type="range" id="bT" min="0" max="1000" value="1000" aria-label="Posição da costura"><button class="b-btn q" id="bMn" aria-label="Afastar">${ic('minus')}</button><button class="b-btn q" id="bMx" aria-label="Aproximar">${ic('plus')}</button><button class="b-btn" id="bFit">Enquadrar</button></div>
 <div class="b-kpi" id="bKpi"></div></section>
 <section class="b-card"><div class="b-h">Conferência técnica</div><div class="b-b"><ul class="b-al" id="bAl"></ul></div></section>
@@ -402,7 +402,7 @@ async function ler(f){
       const b=await f.arrayBuffer(),q=UTIF.decode(b)[0];UTIF.decodeImage(b,q);const px=UTIF.toRGBA8(q);src=document.createElement('canvas');src.width=q.width;src.height=q.height;src.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(px.buffer,px.byteOffset,q.width*q.height*4),q.width,q.height),0,0)}
     else{src=await carregar(URL.createObjectURL(e==='svg'?new Blob([await f.arrayBuffer()],{type:'image/svg+xml'}):f));vt=e==='svg'}
     $('#bPagL').hidden=!(novo&&novo.numPages>1);if(novo)$('#bPag').innerHTML=[...Array(novo.numPages)].map((_,i)=>`<option>${i+1}</option>`).join('');
-    nome=f.name;ext=e;aviso=av;vetor=vt;exemplo=false;$('#bEx').hidden=true;$('#bNome').textContent=f.name;m.textContent='';usar(src)
+    nome=f.name;ext=e;aviso=av;vetor=vt;exemplo=false;$('#bEx').hidden=true;$('#bExampleArt').hidden=true;$('#bNome').textContent=f.name;m.textContent='';usar(src)
   }catch(x){m.className='b-msg incompativel';m.textContent=x.message||'O arquivo não abriu. Exportar em PDF ou PNG.'}}
 function usar(src){const w=src.naturalWidth||src.width||1500,h=src.naturalHeight||src.height||1500,k=(vetor?1800:Math.min(1600,Math.max(w,h)))/Math.max(w,h),c=document.createElement('canvas');c.width=Math.max(2,Math.round(w*k));c.height=Math.max(2,Math.round(h*k));const g=c.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.drawImage(src,0,0,c.width,c.height);
   // corta a margem transparente e reamplia vetor
@@ -417,7 +417,7 @@ function separar(){if(!img)return;D=null;pintar();rodar({img:{data:img.data,widt
 function caber(){const p=peca();let L=p[4];if(L*razao>p[6])L=Math.floor(p[6]/razao);$('#bLarg').value=Math.max(10,L);$('#bAlt').value=Math.round(val('#bLarg')*razao)}
 function gerar(){if(!sep)return;if(off.length===ordem.length){falha('Todas as cores estão desligadas. Ligar ao menos uma linha.');return}
   const o={larg:val('#bLarg'),dens:val('#bDens'),comp:val('#bComp'),ponto:val('#bPonto'),ang:val('#bAng'),satMax:val('#bSat'),corte:val('#bCorte'),saltos:val('#bSal'),base:$('#bBase').checked,borda:$('#bBorda').value,lbor:1.5,minArea:.25,centro:$('#bPeca').value==='bone',ordem,off};
-  rodar({sep,o,nome:nome.replace(/\.[^.]+$/,'')},d=>{D=d.r;D.f=d.f;D.o=o;D.cores=D.resumo.map(r=>r.cor);$('#bT').value=1000;enquadrar();ficha();$('#bDl').disabled=$('#bZip').disabled=exemplo||(naPagina&&!dl);$('#bDm').textContent=exemplo?'Subir a arte do cliente para liberar o download.':''})}
+  rodar({sep,o,nome:nome.replace(/\.[^.]+$/,'')},d=>{D=d.r;D.f=d.f;D.o=o;D.cores=D.resumo.map(r=>r.cor);$('#bT').value=1000;if(exemplo)$('#bExampleArt').hidden=true;enquadrar();ficha();$('#bDl').disabled=$('#bZip').disabled=exemplo||(naPagina&&!dl);$('#bDm').textContent=exemplo?'Subir a arte do cliente para liberar o download.':''})}
 let tm=0;const depois=f=>{clearTimeout(tm);tm=setTimeout(f,350)};
 /* ---------- conferência ---------- */
 function alertas(){const A=[],p=peca(),w=D.larg,h=D.alt,dpi=sep.W*srcPx/(D.o.larg/25.4);
@@ -491,6 +491,7 @@ $('#bFile').accept+=',.dst';
 $('#bDrop .m').textContent='DST · PDF · CDR · AI · SVG · PNG · JPG · JPEG · WEBP · BMP · GIF · TIFF — até 50 MB';
 const medidaInfo=document.createElement('div');medidaInfo.className='b-measure-info';medidaInfo.id='bMeasureHelp';medidaInfo.innerHTML='<strong>Tamanho final do bordado</strong><span>Largura e altura totais do desenho, em milímetros — não é o espaço entre pontos. Ao alterar uma medida, a outra acompanha a proporção da arte. O espaçamento da costura é ajustado em “Densidade”. A prévia e o DST baixado usam estas medidas.</span>';
 const medidaStyle=document.createElement('style');medidaStyle.textContent='#bordado .b-measure-info{display:grid;gap:4px;margin:4px 0 10px;padding:10px 12px;border-left:3px solid var(--v);border-radius:3px;background:var(--v0);font-size:13px}#bordado .b-measure-info strong{font-size:13px;color:var(--ink)}#bordado .b-measure-info span{color:var(--ink7)}';document.head.append(medidaStyle);
+$('#bTheme').addEventListener('click',e=>{const b=e.currentTarget,dark=document.documentElement.style.colorScheme!=='dark';document.documentElement.style.colorScheme=dark?'dark':'light';document.body.style.backgroundColor=dark?'#151311':'#f5f2ec';b.textContent=dark?'Tema claro':'Tema escuro';b.setAttribute('aria-pressed',String(dark))});
 $('#bLarg').setAttribute('aria-describedby','bMeasureHelp');$('#bAlt').setAttribute('aria-describedby','bMeasureHelp');$('#bLarg').closest('.b-2').before(medidaInfo);
 $('#bDens').closest('.b-f').querySelector('span').textContent='Densidade / espaçamento dos pontos (mm)';
 function decodificarDST(buffer){
@@ -521,7 +522,7 @@ function setModoDst(on){
 }
 function prepararDST(f,src){
   dstOriginal=src;sep=null;img=null;nome=f.name;ext='dst';aviso='';vetor=false;exemplo=false;
-  $('#bEx').hidden=true;$('#bPagL').hidden=true;$('#bNome').textContent=f.name;$('#bMsg').textContent='';
+  $('#bEx').hidden=true;$('#bExampleArt').hidden=true;$('#bPagL').hidden=true;$('#bNome').textContent=f.name;$('#bMsg').textContent='';
   setModoDst(true);razao=src.alt/src.larg;
   let larg=Math.min(360,Math.max(10,src.larg));
   if(larg*razao>360)larg=360/razao;
