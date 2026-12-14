@@ -362,7 +362,7 @@ raiz.innerHTML=`<div class="b-top"><h2>Bordado DST</h2><span class="m">Tajima .d
 </div><div class="b-col">
 <section class="b-card"><div class="b-h">2 · Bordado</div><div class="b-b">
 <label class="b-f"><span>Peça</span><select id="bPeca"></select></label>
-<div class="b-2"><label class="b-f"><span>Largura (mm)</span><input type="number" id="bLarg" min="10" max="360" step="1" value="90" inputmode="decimal"></label><label class="b-f"><span>Altura (mm)</span><input type="number" id="bAlt" min="3" max="360" step="1" inputmode="decimal"></label></div>
+<div class="b-2"><label class="b-f"><span>Largura total (mm)</span><input type="number" id="bLarg" min="10" max="360" step="1" value="90" inputmode="decimal"></label><label class="b-f"><span>Altura total (mm)</span><input type="number" id="bAlt" min="3" max="360" step="1" inputmode="decimal"></label></div>
 <label class="b-f"><span>Acabamento da borda</span><select id="bBorda"><option value="satin">Satin (borda fechada)</option><option value="corrido">Ponto corrido</option><option value="sem">Sem contorno</option></select></label>
 <label class="b-f"><span>Cores de linha</span><select id="bCores"><option value="0">Automático</option>${[...Array(12)].map((_,i)=>`<option>${i+1}</option>`).join('')}</select></label>
 <label class="b-ck"><input type="checkbox" id="bInt">Bordar áreas internas da cor do fundo</label>
@@ -489,7 +489,10 @@ let dstOriginal=null,isDst=false;
 const coresDst=['#172554','#dc2626','#16a34a','#f59e0b','#7c3aed','#0891b2','#db2777','#65a30d','#ea580c','#475569'];
 $('#bFile').accept+=',.dst';
 $('#bDrop .m').textContent='DST · PDF · CDR · AI · SVG · PNG · JPG · JPEG · WEBP · BMP · GIF · TIFF — até 50 MB';
-const medidaInfo=document.createElement('p');medidaInfo.className='b-msg';medidaInfo.textContent='A medida escolhida é aplicada ao bordado e ao arquivo DST baixado.';$('#bLarg').closest('.b-2').after(medidaInfo);
+const medidaInfo=document.createElement('div');medidaInfo.className='b-measure-info';medidaInfo.id='bMeasureHelp';medidaInfo.innerHTML='<strong>Tamanho final do bordado</strong><span>Largura e altura totais do desenho, em milímetros — não é o espaço entre pontos. Ao alterar uma medida, a outra acompanha a proporção da arte. O espaçamento da costura é ajustado em “Densidade”. A prévia e o DST baixado usam estas medidas.</span>';
+const medidaStyle=document.createElement('style');medidaStyle.textContent='#bordado .b-measure-info{display:grid;gap:4px;margin:4px 0 10px;padding:10px 12px;border-left:3px solid var(--v);border-radius:3px;background:var(--v0);font-size:13px}#bordado .b-measure-info strong{font-size:13px;color:var(--ink)}#bordado .b-measure-info span{color:var(--ink7)}';document.head.append(medidaStyle);
+$('#bLarg').setAttribute('aria-describedby','bMeasureHelp');$('#bAlt').setAttribute('aria-describedby','bMeasureHelp');$('#bLarg').closest('.b-2').before(medidaInfo);
+$('#bDens').closest('.b-f').querySelector('span').textContent='Densidade / espaçamento dos pontos (mm)';
 function decodificarDST(buffer){
   const b=new Uint8Array(buffer);
   if(b.length<515||String.fromCharCode(...b.subarray(0,3))!=='LA:')throw Error('Arquivo DST inválido ou incompleto.');
